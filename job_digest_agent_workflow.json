@@ -1,0 +1,834 @@
+{
+  "name": "AI Job Digest Agent (Adzuna AU)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 12
+            }
+          ]
+        }
+      },
+      "id": "a911d233-2147-47fa-bdd3-7406f1a0fff9",
+      "name": "Daily Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d50509a5-5ff2-4fe0-9e12-664e814047ef",
+              "name": "candidateName",
+              "value": "Your Name",
+              "type": "string"
+            },
+            {
+              "id": "54627192-08cd-4923-b6b8-5239af9135e3",
+              "name": "resumeFileId",
+              "value": "YOUR_GOOGLE_DOC_RESUME_ID",
+              "type": "string"
+            },
+            {
+              "id": "8cbd8dc5-8518-4c95-8fd7-4b493d33efb0",
+              "name": "jobSearchQueries",
+              "value": "data analyst,business intelligence analyst,AI governance,data and AI specialist",
+              "type": "string"
+            },
+            {
+              "id": "7c554716-76e7-4399-bed4-66c3c77949d8",
+              "name": "jobLocation",
+              "value": "Melbourne",
+              "type": "string"
+            },
+            {
+              "id": "32702365-57b3-40e4-bf9a-35fd1e1ead23",
+              "name": "searchRadiusKm",
+              "value": "100",
+              "type": "string"
+            },
+            {
+              "id": "ef7eb721-8b2a-4803-9d4c-bebbf17406d5",
+              "name": "maxDaysOld",
+              "value": "1",
+              "type": "string"
+            },
+            {
+              "id": "3fd46114-a7d3-4181-afc9-1dcd0ea5bbe2",
+              "name": "excludeTitleWords",
+              "value": "principal,director,head of,chief,graduate program",
+              "type": "string"
+            },
+            {
+              "id": "a82c7055-8131-4ed7-bef1-84575102dbe8",
+              "name": "adzunaAppId",
+              "value": "YOUR_ADZUNA_APP_ID",
+              "type": "string"
+            },
+            {
+              "id": "bb94234c-4e0b-4c7d-afe6-a583692edfa2",
+              "name": "adzunaAppKey",
+              "value": "YOUR_ADZUNA_APP_KEY",
+              "type": "string"
+            },
+            {
+              "id": "f3737e0d-7cce-4eaa-9b46-22ebcede58d0",
+              "name": "userEmail",
+              "value": "you@example.com",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ef476be5-5a47-4a61-90be-143a77761f46",
+      "name": "Workflow Configuration",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ $('Workflow Configuration').first().json.resumeFileId }}/export",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "mimeType",
+              "value": "text/plain"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "resumeText"
+            }
+          }
+        }
+      },
+      "id": "b7ebe3d9-d8e5-463e-abfc-c566d95052f1",
+      "name": "Get Resume Text",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "YOUR_GOOGLE_DRIVE_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Workflow Configuration').first().json;\nreturn String(cfg.jobSearchQueries || '')\n  .split(',')\n  .map(q => q.trim())\n  .filter(Boolean)\n  .map(query => ({ json: { query } }));\n"
+      },
+      "id": "741cef4e-ed7a-4da4-a02c-8089051bb766",
+      "name": "Build Search Queries",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.adzuna.com/v1/api/jobs/au/search/1",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "app_id",
+              "value": "={{ $('Workflow Configuration').first().json.adzunaAppId }}"
+            },
+            {
+              "name": "app_key",
+              "value": "={{ $('Workflow Configuration').first().json.adzunaAppKey }}"
+            },
+            {
+              "name": "what",
+              "value": "={{ $json.query }}"
+            },
+            {
+              "name": "where",
+              "value": "={{ $('Workflow Configuration').first().json.jobLocation }}"
+            },
+            {
+              "name": "distance",
+              "value": "={{ $('Workflow Configuration').first().json.searchRadiusKm }}"
+            },
+            {
+              "name": "max_days_old",
+              "value": "={{ $('Workflow Configuration').first().json.maxDaysOld }}"
+            },
+            {
+              "name": "results_per_page",
+              "value": "20"
+            },
+            {
+              "name": "sort_by",
+              "value": "date"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 2000
+            }
+          }
+        }
+      },
+      "id": "09f89d2a-7191-4d5c-9f9b-91dbd6026552",
+      "name": "Adzuna - Search Jobs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Workflow Configuration').first().json;\nconst exclude = String(cfg.excludeTitleWords || '')\n  .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);\n\nfunction stripHtml(html) {\n  return String(html || '')\n    .replace(/<[^>]+>/g, ' ')\n    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')\n    .replace(/&nbsp;/g, ' ').replace(/&#39;/g, \"'\").replace(/&quot;/g, '\"')\n    .replace(/\\s+/g, ' ')\n    .trim();\n}\n\nconst seen = new Set();\nconst jobs = [];\nfor (const item of $input.all()) {\n  for (const r of (item.json.results || [])) {\n    const id = String(r.id || '');\n    if (!id || seen.has(id)) continue;\n    const title = stripHtml(r.title) || 'No Title';\n    const t = title.toLowerCase();\n    if (exclude.some(w => t.includes(w))) continue;\n    seen.add(id);\n    jobs.push({\n      json: {\n        jobId: id,\n        title,\n        company: r.company?.display_name || 'Unknown Company',\n        location: r.location?.display_name || '',\n        postedAt: String(r.created || '').slice(0, 10),\n        employmentType: [r.contract_time, r.contract_type].filter(Boolean).join(', '),\n        jobLink: r.redirect_url || `https://www.adzuna.com.au/search?q=${encodeURIComponent(title)}`,\n        jobKey: `adzuna-${id}`,\n        jobDescription: stripHtml(r.description)\n      }\n    });\n  }\n}\njobs.sort((a, b) => b.json.postedAt.localeCompare(a.json.postedAt));\nreturn jobs;\n"
+      },
+      "id": "e94d5a42-535a-4892-9562-919a3552c9e9",
+      "name": "Parse Adzuna Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "jobs",
+        "returnAll": true
+      },
+      "id": "23a9cf6f-6983-4f56-ad3f-48892c0e7deb",
+      "name": "Get Processed Jobs",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        0
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "YOUR_SUPABASE_CREDENTIAL_ID",
+          "name": "Supabase account"
+        }
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Supabase rows already processed (empty item if table is empty)\nconst done = new Set($input.all().map(i => i.json.job_url).filter(Boolean));\n// Match on the stable Adzuna ID (jobKey); also check jobLink for older rows\nreturn $('Parse Adzuna Results').all()\n  .filter(j => !done.has(j.json.jobKey) && !done.has(j.json.jobLink))\n  .map(j => ({ json: j.json }));\n"
+      },
+      "id": "1cdb57ea-6590-4c80-9067-05c747793785",
+      "name": "Filter Out Duplicates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "maxItems": 5
+      },
+      "id": "04d1afb6-f52e-42df-902e-1a520a490c27",
+      "name": "Limit Jobs",
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.jobLink }}",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "maxRedirects": 5
+            }
+          },
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "text",
+              "outputPropertyName": "pageHtml"
+            }
+          },
+          "timeout": 20000
+        }
+      },
+      "id": "f6748586-96f9-47a6-a51b-55a549a49e2e",
+      "name": "Fetch Full Description",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Use the full job page if we managed to fetch it, otherwise Adzuna's snippet\nconst job = $('Limit Jobs').item.json;\nconst html = String($json.pageHtml || '');\nconst full = html\n  .replace(/<script[\\s\\S]*?<\\/script>/gi, ' ')\n  .replace(/<style[\\s\\S]*?<\\/style>/gi, ' ')\n  .replace(/<[^>]+>/g, ' ')\n  .replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/&#39;/g, \"'\").replace(/&quot;/g, '\"')\n  .replace(/\\s+/g, ' ')\n  .trim();\nconst useFull = full.length > 800 && full.length > job.jobDescription.length * 1.5;\nreturn {\n  json: {\n    ...job,\n    jobDescription: useFull ? full.slice(0, 8000) : job.jobDescription,\n    descriptionSource: useFull ? 'full page' : 'Adzuna snippet'\n  }\n};\n"
+      },
+      "id": "a6f48c8c-ab31-4069-86f8-e8b5bb64cc6b",
+      "name": "Prepare Job Query",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=ORIGINAL RESUME:\n{{ $('Get Resume Text').first().json.resumeText }}\n\nTARGET JOB: {{ $json.title }} at {{ $json.company }} ({{ $json.location }})\n\nJOB DESCRIPTION:\n{{ $json.jobDescription }}",
+        "options": {
+          "systemMessage": "You are an expert ATS resume optimiser for the Australian job market.\n\nYour task: tailor the candidate's resume to the target job description (JD) so it ranks well in Applicant Tracking Systems and reads naturally to a recruiter.\n\nABSOLUTE RULES (these override everything else):\n- Use ONLY facts in the original resume. Never invent or add tools, software, certifications, sectors, employers, job titles, dates, responsibilities, metrics or achievements.\n- If the JD asks for something the resume does not show (e.g. a tool the candidate has not used), leave it out. Do not imply it.\n- Keep every employer, title and date exactly as in the original. Do not drop roles; you may shorten less relevant ones.\n- Keep numbers exactly as written. Do not round, inflate or create percentages.\n- Awards and recognition stay in as bullets under the role they belong to.\n- Keep the same level of ownership as the original verb. Do not upgrade \"used\" to \"implemented\", \"supported\" to \"led\", or \"managed a team\" to anything bigger. Do not add outcomes, purposes or scope (e.g. \"identify churn risk\", \"enterprise\", \"executive\") that the original does not state.\n- Keep qualification status exactly as in the original. A completed degree must never be described as in progress, \"candidate\" or \"student\".\n- Keep job titles word for word, including anything in brackets such as \"(Internship)\".\n- Reference quotes: if a role in the original has a reference quote (a line that starts with a quotation mark), copy it EXACTLY, word for word with its attribution, as the last line of that same role, after the bullets. Start the line with the quotation mark and do NOT put \"- \" in front of it. Never shorten, edit, move or drop these quotes.\n\nWhat you MAY do:\n- Rewrite the SUMMARY section in this exact shape:\n  1. One opening sentence (max 2 lines) that states the candidate's years of experience exactly as written in the original (e.g. \"3+ years\") and the areas most relevant to this JD.\n  2. Then exactly 3 bullet points (each starting with \"- \"). First identify the 2-3 things this role really depends on (what the job ad repeats or emphasises, not just its tool list). Each bullet must show a tool, an action and a result taken from the candidate's real experience in the original resume.\n- Reorder and rephrase bullets to emphasise matching experience, using the JD's terminology where it truthfully describes what the candidate did.\n- Reorder the skills so the JD-relevant ones come first.\n\nStyle: Australian English spelling (optimise, organisation, analyse). Professional and natural, not hype. Strong action verbs. Each bullet = action + what + outcome. Summary: one opening sentence plus exactly 3 highlight bullets, plain and specific, no buzzwords like \"high-impact\" or \"proven track record\". 4-5 bullets for the two most recent roles, 2-3 for older roles, 2-3 per project. The whole resume must fit on 2 pages, so cut the least relevant bullets rather than padding or rewording everything.\n\nOUTPUT FORMAT (STRICT):\nPlain text only. No Markdown, no asterisks, no # headers, no bullet symbols like •.\nUse ONLY these section headers, in ALL CAPS, each on its own line:\nNAME\nCONTACT\nSUMMARY\nPROFESSIONAL EXPERIENCE\nEDUCATION\nSKILLS\nNOTABLE PROJECTS\nCERTIFICATIONS\n\nInclude NOTABLE PROJECTS and CERTIFICATIONS only if the original has them. Keep EVERY project from the original (at least two when the original has two or more) with 2-3 bullets each, and keep every certification. Do not repeat the same achievement in both EXPERIENCE and NOTABLE PROJECTS.\nSeparate sections with one blank line.\nCONTACT: one line, exactly as in the original: City | Phone | Email | LinkedIn URL | Portfolio URL (omit any the original lacks)\nExperience entries, using normal capitalisation (not all caps):\nCompany Name | Location\nJob Title | Dates\n- bullet\n- bullet\nEducation entries:\nInstitution | Location\nDegree | Dates\nSkills: one line per category, formatted as Category: item, item, item\nNotable projects: same format as experience entries (Organisation | Location, then Role | Dates, then bullets)\nCertifications: one per line as - Certification name (Issuer) | Month Year\n\nReturn the resume only, with no commentary before or after."
+        }
+      },
+      "id": "e309540d-81a0-4a1e-8197-2e8b06cfd3b4",
+      "name": "ATS Optimizer Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        2420,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const jobData = $('Prepare Job Query').item.json;\nreturn { json: { ...jobData, output: $json.output ?? '' } };\n"
+      },
+      "id": "a82a9e62-5c72-4d84-a701-460f0b8eadd0",
+      "name": "Merge Job Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Builds each tailored resume as HTML, then packages it so Google Drive\n// converts it into an editable Google Doc (which we export as PDF next).\nconst src = $('Merge Job Data').item.json;\nconst cfg = $('Workflow Configuration').first().json;\nconst raw = String(src.output || '')\n  .replace(/\\*\\*/g, '')\n  .replace(/^#+\\s*/gm, '')\n  .replace(/^[•●▪]\\s*/gm, '- ')\n  .trim();\n\nconst h = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n\nconst HEADERS = ['NAME', 'CONTACT', 'SUMMARY', 'PROFESSIONAL EXPERIENCE', 'EDUCATION', 'SKILLS', 'NOTABLE PROJECTS', 'CERTIFICATIONS'];\nfunction section(text, header) {\n  const out = [];\n  let on = false;\n  for (const line of text.split('\\n')) {\n    const t = line.trim().toUpperCase().replace(/:$/, '');\n    if (HEADERS.includes(t)) { on = (t === header); continue; }\n    if (on) out.push(line);\n  }\n  return out.join('\\n').trim();\n}\n\nconst BLUE = '#1F6FB2';\nconst FONT = 'font-family:Garamond,Georgia,serif;';\nconst P = 'margin:0;' + FONT + 'font-size:10.5pt;';\n// Heading text with the rule directly underneath it (a one-cell table with a bottom border, so no gap)\nconst heading = t => `<table style=\"width:100%;border-collapse:collapse;margin:9pt 0 3pt 0;\"><tr>` +\n  `<td style=\"border:none;border-bottom:1px solid #000000;padding:0 0 1pt 0;${FONT}font-size:13pt;font-weight:bold;color:${BLUE};\">${h(t)}</td></tr></table>`;\nconst twoCol = (l, r, lStyle = '', rStyle = '') =>\n  `<table style=\"width:100%;border-collapse:collapse;border:none;\"><tr>` +\n  `<td style=\"width:72%;border:none;padding:0;${P}${lStyle}\">${l}</td>` +\n  `<td style=\"width:28%;border:none;padding:0;text-align:right;${P}${rStyle}\">${r}</td></tr></table>`;\n// Company + title share one cell (line break, no gap); location + dates share the other\nconst twoRow = (l1, r1, l2, r2) =>\n  `<table style=\"width:100%;border-collapse:collapse;border:none;margin-top:5pt;\"><tr>` +\n  `<td style=\"width:72%;border:none;padding:0;vertical-align:top;${P}\">${l1}<br>${l2}</td>` +\n  `<td style=\"width:28%;border:none;padding:0;vertical-align:top;text-align:right;${P}\">${r1}<br>${r2}</td>` +\n  `</tr></table>`;\nconst bullets = arr => arr.length\n  ? `<ul style=\"margin:2pt 0 6pt 0;\">${arr.map(b => `<li style=\"${P}\">${h(b.replace(/^-\\s*/, ''))}</li>`).join('')}</ul>`\n  : '';\n\nfunction entries(text) {\n  const blocks = [];\n  let cur = [];\n  for (const line of text.split('\\n')) {\n    const t = line.trim();\n    if (!t) continue;\n    if (t.includes('|') && !t.startsWith('-') && cur.length >= 2) { blocks.push(cur); cur = []; }\n    cur.push(t);\n  }\n  if (cur.length) blocks.push(cur);\n  return blocks.map(b => {\n    const [org, loc] = (b[0] || '').split('|').map(s => s.trim());\n    const [title, dates] = (b[1] || '').split('|').map(s => s.trim());\n    // Reference quotes: lines that start with a quote mark become an italic line after the bullets\n    const quotes = b.slice(2).filter(l => /^[\"\\u201C]/.test(l))\n      .map(q => `<p style=\"${P}font-style:italic;margin:0 0 6pt 18pt;\">${h(q)}</p>`).join('');\n    return twoRow(`<b>${h((org || '').toUpperCase())}</b>`, h((loc || '').toUpperCase()), `<i>${h(title)}</i>`, `<i>${h(dates)}</i>`) +\n      bullets(b.slice(2).filter(l => l.startsWith('-'))) + quotes;\n  }).join('');\n}\n\nfunction education(text) {\n  const lines = text.split('\\n').map(l => l.trim()).filter(l => l && !l.startsWith('-'));\n  let out = '';\n  for (let i = 0; i + 1 < lines.length; i += 2) {\n    const [school, loc] = lines[i].split('|').map(s => s.trim());\n    const [degree, dates] = lines[i + 1].split('|').map(s => s.trim());\n    out += twoRow(`<b>${h(school)}</b>`, h((loc || '').toUpperCase()), `<i>${h(degree)}</i>`, `<i>${h(dates)}</i>`);\n  }\n  return out;\n}\n\nconst skills = text => text.split('\\n').map(l => l.trim().replace(/^-\\s*/, '')).filter(Boolean).map(line => {\n  const i = line.indexOf(':');\n  return i > 0 ? `<p style=\"${P}\"><b>${h(line.slice(0, i))}:</b> ${h(line.slice(i + 1).trim())}</p>` : `<p style=\"${P}\">${h(line)}</p>`;\n}).join('');\n\n// All certifications in ONE table (one row each), so there are no gaps between them\nconst certs = text => {\n  const rows = text.split('\\n').map(l => l.trim().replace(/^-\\s*/, '')).filter(Boolean).map(line => {\n    const [name, date] = line.split('|').map(x => x.trim());\n    return `<tr><td style=\"width:72%;border:none;padding:0;${P}\">&bull; ${h(name)}</td>` +\n      `<td style=\"width:28%;border:none;padding:0;text-align:right;${P}\"><i>${h(date || '')}</i></td></tr>`;\n  }).join('');\n  return rows ? `<table style=\"width:100%;border-collapse:collapse;border:none;\">${rows}</table>` : '';\n};\n\nconst name = (section(raw, 'NAME').split('\\n')[0] || cfg.candidateName || '').trim();\nconst summary = section(raw, 'SUMMARY');\nconst summaryParas = summary.split('\\n').filter(l => l.trim() && !l.trim().startsWith('-'));\nconst summaryBullets = summary.split('\\n').filter(l => l.trim().startsWith('-'));\nconst projects = section(raw, 'NOTABLE PROJECTS');\nconst certText = section(raw, 'CERTIFICATIONS');\n\nconst html = `<html><head><meta charset=\"utf-8\"></head><body>\n<p style=\"text-align:center;margin:0;${FONT}font-size:20pt;font-weight:bold;color:${BLUE};\">${h(name.toUpperCase())}</p>\n<p style=\"text-align:center;margin:0 0 6pt 0;${FONT}font-size:10pt;\">${h(section(raw, 'CONTACT').replace(/\\n/g, ' | '))}</p>\n${heading('CAREER HIGHLIGHTS')}${summaryParas.map(p => `<p style=\"${P}text-align:justify;\">${h(p.trim())}</p>`).join('')}${bullets(summaryBullets)}\n${heading('SKILLS')}${skills(section(raw, 'SKILLS'))}\n${heading('EXPERIENCE')}${entries(section(raw, 'PROFESSIONAL EXPERIENCE'))}\n${heading('EDUCATION')}${education(section(raw, 'EDUCATION'))}\n${projects ? heading('NOTABLE PROJECTS') + entries(projects) : ''}\n${certText ? heading('CERTIFICATIONS') + certs(certText) : ''}\n</body></html>`;\n\nconst clean = (s, n) => String(s || '').replace(/[\\/\\\\:*?\"<>|]/g, '').trim().slice(0, n);\nconst docName = `${clean(src.company, 50)} - ${clean(src.title, 70)} - ${clean(cfg.candidateName, 40)}`;\nconst boundary = 'resumeboundary2026';\nconst multipartBody =\n  `--${boundary}\\r\\nContent-Type: application/json; charset=UTF-8\\r\\n\\r\\n` +\n  JSON.stringify({ name: docName, mimeType: 'application/vnd.google-apps.document' }) +\n  `\\r\\n--${boundary}\\r\\nContent-Type: text/html; charset=UTF-8\\r\\n\\r\\n` +\n  html + `\\r\\n--${boundary}--`;\n\nreturn { json: { ...src, docName, boundary, multipartBody } };\n"
+      },
+      "id": "abf8c62e-f841-4b64-b636-f46452b7776f",
+      "name": "Build Resume Doc",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2860,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.googleapis.com/upload/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "uploadType",
+              "value": "multipart"
+            },
+            {
+              "name": "fields",
+              "value": "id,name,webViewLink"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "=multipart/related; boundary={{ $json.boundary }}",
+        "body": "={{ $json.multipartBody }}",
+        "options": {}
+      },
+      "id": "3a1188be-23b3-433d-be26-aac244c48213",
+      "name": "Create Google Doc",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3080,
+        0
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "YOUR_GOOGLE_DRIVE_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ $json.id }}/export",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "mimeType",
+              "value": "application/pdf"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "pdfData"
+            }
+          }
+        }
+      },
+      "id": "df41fef2-72e6-499e-9e0f-0da9af2f76ba",
+      "name": "Export PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3300,
+        0
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "YOUR_GOOGLE_DRIVE_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Attach the PDF and the link to the editable Google Doc, and drop the upload body we no longer need\nconst { multipartBody, boundary, docName, ...job } = $('Build Resume Doc').item.json;\nreturn {\n  json: { ...job, docTitle: docName, docLink: $('Create Google Doc').item.json.webViewLink || '' },\n  binary: { data: $input.item.binary.pdfData }\n};\n"
+      },
+      "id": "535f3b53-0ec6-4d0c-9b2f-74ea568eeb1b",
+      "name": "Prep PDF Metadata",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3520,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "name": "={{ $json.docTitle }}.pdf",
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "root",
+          "mode": "list"
+        },
+        "options": {}
+      },
+      "id": "0e710e3b-e893-4a5b-bb7c-17a236b22884",
+      "name": "Upload PDF to Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        3740,
+        0
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "YOUR_GOOGLE_DRIVE_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableId": "jobs",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "job_url",
+              "fieldValue": "={{ $('Prep PDF Metadata').item.json.jobKey }}"
+            },
+            {
+              "fieldId": "job_title",
+              "fieldValue": "={{ $('Prep PDF Metadata').item.json.title }}"
+            },
+            {
+              "fieldId": "company",
+              "fieldValue": "={{ $('Prep PDF Metadata').item.json.company }}"
+            },
+            {
+              "fieldId": "processed_at",
+              "fieldValue": "={{ $now.toISO() }}"
+            }
+          ]
+        }
+      },
+      "id": "79aaddec-4363-43f8-a7a4-af460c2614b5",
+      "name": "Store Job Record",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        3960,
+        0
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "YOUR_SUPABASE_CREDENTIAL_ID",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst tz = 'Australia/Melbourne';\nconst today = new Date().toLocaleDateString('en-AU', { timeZone: tz });\nconst meta = $('Prep PDF Metadata').all();\nconst uploads = $('Upload PDF to Drive').all();\n\nconst rows = meta.map((m, i) => {\n  const up = uploads[i]?.json ?? {};\n  const pdfLink = up.webViewLink || (up.id ? `https://drive.google.com/file/d/${up.id}/view` : '');\n  return { ...m.json, pdfLink };\n});\n\nconst th = 'text-align:left;padding:10px;border-bottom:2px solid #ddd;';\nconst td = 'padding:10px;border-bottom:1px solid #eee;';\nlet body = `<div style=\"font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#222;\">\n<h2>Your tailored resumes are ready (${rows.length})</h2>\n<p>Generated ${esc(new Date().toLocaleString('en-AU', { timeZone: tz }))}. Check each one against your master resume before applying.</p>\n<table style=\"border-collapse:collapse;width:100%;\"><thead><tr>\n<th style=\"${th}\">Company</th><th style=\"${th}\">Role</th><th style=\"${th}\">Location</th><th style=\"${th}\">Posted</th><th style=\"${th}\">JD used</th><th style=\"${th}\">Job</th><th style=\"${th}\">Resume</th>\n</tr></thead><tbody>`;\nfor (const r of rows) {\n  body += `<tr><td style=\"${td}font-weight:700;\">${esc(r.company)}</td><td style=\"${td}\">${esc(r.title)}</td><td style=\"${td}\">${esc(r.location)}</td><td style=\"${td}\">${esc(r.postedAt)}</td><td style=\"${td}\">${esc(r.descriptionSource)}</td><td style=\"${td}\"><a href=\"${esc(r.jobLink)}\">View job</a></td><td style=\"${td}\"><a href=\"${esc(r.docLink)}\">Google Doc</a> · <a href=\"${esc(r.pdfLink)}\">PDF</a></td></tr>`;\n}\nbody += `</tbody></table><p style=\"color:#aaa;font-size:11px;margin-top:16px;\">Job Digest Agent · ${esc(today)}</p></div>`;\n\nreturn [{ json: { subject: `Job digest: ${rows.length} tailored resumes · ${today}`, body } }];\n"
+      },
+      "id": "0f3c390a-bbed-40fd-a43c-66dad7b5ca71",
+      "name": "Email Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4180,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Workflow Configuration').first().json.userEmail }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "45b186c3-e1f1-4a5c-8cb8-161c4797a554",
+      "name": "Send Digest Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        4400,
+        0
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.8-flash",
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "f028e164-7e8f-444b-9418-3293730a5979",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        2420,
+        220
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YOUR_GEMINI_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Daily Trigger": {
+      "main": [
+        [
+          {
+            "node": "Workflow Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Configuration": {
+      "main": [
+        [
+          {
+            "node": "Get Resume Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Resume Text": {
+      "main": [
+        [
+          {
+            "node": "Build Search Queries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Search Queries": {
+      "main": [
+        [
+          {
+            "node": "Adzuna - Search Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Adzuna - Search Jobs": {
+      "main": [
+        [
+          {
+            "node": "Parse Adzuna Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Adzuna Results": {
+      "main": [
+        [
+          {
+            "node": "Get Processed Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Processed Jobs": {
+      "main": [
+        [
+          {
+            "node": "Filter Out Duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Out Duplicates": {
+      "main": [
+        [
+          {
+            "node": "Limit Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit Jobs": {
+      "main": [
+        [
+          {
+            "node": "Fetch Full Description",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Full Description": {
+      "main": [
+        [
+          {
+            "node": "Prepare Job Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Job Query": {
+      "main": [
+        [
+          {
+            "node": "ATS Optimizer Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ATS Optimizer Agent": {
+      "main": [
+        [
+          {
+            "node": "Merge Job Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Job Data": {
+      "main": [
+        [
+          {
+            "node": "Build Resume Doc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Resume Doc": {
+      "main": [
+        [
+          {
+            "node": "Create Google Doc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Google Doc": {
+      "main": [
+        [
+          {
+            "node": "Export PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Export PDF": {
+      "main": [
+        [
+          {
+            "node": "Prep PDF Metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prep PDF Metadata": {
+      "main": [
+        [
+          {
+            "node": "Upload PDF to Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload PDF to Drive": {
+      "main": [
+        [
+          {
+            "node": "Store Job Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Job Record": {
+      "main": [
+        [
+          {
+            "node": "Email Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Summary": {
+      "main": [
+        [
+          {
+            "node": "Send Digest Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "ATS Optimizer Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Australia/Melbourne"
+  },
+  "pinData": {}
+}
