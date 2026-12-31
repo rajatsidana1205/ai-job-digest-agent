@@ -11,14 +11,14 @@ I built it because rewriting the same resume for every role takes hours. Most of
 ## How it works
 
 ```mermaid
-flowchart LR
-    A["Daily trigger<br/>n8n"] --> B["Find<br/>Adzuna API"]
-    B --> C["Filter<br/>Supabase"]
-    C --> D["Read<br/>full job description"]
-    D --> E["Tailor<br/>Google Gemini"]
-    E --> F["Produce<br/>Google Doc + PDF"]
-    F --> G["Deliver<br/>Gmail digest"]
-    G --> H{{"Decide<br/>a person reviews"}}
+flowchart TD
+    A(["Runs once a day in n8n"]) --> B["1. Find new listings (Adzuna API)"]
+    B --> C["2. Filter out repeats (Supabase)"]
+    C --> D["3. Read the full job description"]
+    D --> E["4. Tailor the master resume (Google Gemini)"]
+    E --> F["5. Produce a Google Doc and PDF"]
+    F --> G["6. Deliver one digest email (Gmail)"]
+    G --> H{{"7. A person reviews and decides"}}
 ```
 
 | Step | What happens | Tool |
